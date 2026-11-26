@@ -20,6 +20,7 @@ import {
   UsersIcon,
 } from "@/components/Icons";
 import { useVault } from "@/components/VaultProvider";
+import { SharingPanel } from "@/components/SharingPanel";
 import {
   MAX_NOTE_CHARS,
   type ItemPayload,
@@ -80,6 +81,7 @@ function emptyFields(type: ItemType): Record<string, string> {
 export function VaultView({ vaultId }: { vaultId: string }) {
   const { unwrapVaultKey, encryptItem, decryptItem } = useVault();
   const vaultKey = useRef<CryptoKey | null>(null);
+  const [vaultKeyBytes, setVaultKeyBytes] = useState<Uint8Array<ArrayBuffer> | null>(null);
   const [vault, setVault] = useState<VaultDTO | null>(null);
   const [items, setItems] = useState<DecryptedItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -91,6 +93,7 @@ export function VaultView({ vaultId }: { vaultId: string }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [versions, setVersions] = useState<VersionDTO[]>([]);
   const [showVersions, setShowVersions] = useState(false);
+  const [showShare, setShowShare] = useState(false);
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
 
@@ -108,7 +111,9 @@ export function VaultView({ vaultId }: { vaultId: string }) {
 
       if (!vaultData.vault.keyWrap) throw new Error("No encrypted key is available for you in this vault");
       try {
-        vaultKey.current = (await unwrapVaultKey(vaultData.vault.keyWrap)).key;
+        const unwrapped = await unwrapVaultKey(vaultData.vault.keyWrap);
+        vaultKey.current = unwrapped.key;
+        setVaultKeyBytes(unwrapped.bytes as Uint8Array<ArrayBuffer>);
       } catch {
         throw new Error("This vault key could not be unwrapped. It may belong to a different account or be damaged.");
       }
@@ -289,12 +294,33 @@ export function VaultView({ vaultId }: { vaultId: string }) {
             {vault?.members.length ?? 0} members · items decrypt only in this browser
           </p>
         </div>
-        {canWrite && (
-          <button type="button" onClick={() => openNew()} className="btn-primary">
-            <PlusIcon className="h-4 w-4" /> New item
-          </button>
-        )}
+        <div className="flex gap-2">
+          {vault?.role === "owner" && (
+            <button
+              type="button"
+              onClick={() => setShowShare((value) => !value)}
+              className="btn-quiet"
+            >
+              <UsersIcon className="h-4 w-4" /> Share
+            </button>
+          )}
+          {canWrite && (
+            <button type="button" onClick={() => openNew()} className="btn-primary">
+              <PlusIcon className="h-4 w-4" /> New item
+            </button>
+          )}
+        </div>
       </div>
+
+      {showShare && vault && vaultKeyBytes && (
+        <SharingPanel
+          vaultId={vaultId}
+          vaultKeyBytes={vaultKeyBytes}
+          members={vault.members}
+          onClose={() => setShowShare(false)}
+          onChanged={() => void load()}
+        />
+      )}
 
       {notice && (
         <p role="status" className="mt-4 flex items-center gap-2 rounded-lg bg-brand-soft px-4 py-2.5 text-[13px] text-brand-dark">
