@@ -38,6 +38,7 @@ export const loginSchema = z.object({
 
 export const rotateSchema = z.object({
   currentPassword: z.string().min(1).max(100),
+  newPassword: z.string().min(8).max(100),
   keyMaterial: registerSchema.shape.keyMaterial,
   wraps: z
     .array(
@@ -48,6 +49,13 @@ export const rotateSchema = z.object({
       }),
     )
     .max(100),
+  escrow: z
+    .object({
+      iv: base64.max(24),
+      ciphertext: base64.max(256),
+      ephemeralPublic: z.string().min(100).max(512),
+    })
+    .optional(),
 });
 
 export const createVaultSchema = z.object({
