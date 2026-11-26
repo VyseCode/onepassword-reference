@@ -41,6 +41,7 @@ type VaultContextValue = {
   unlock: (password: string) => Promise<void>;
   lock: () => void;
   logout: () => Promise<void>;
+  applyRotation: (bundle: CryptoBundle, accountKey: CryptoKey) => void;
   encryptItem: (vaultKey: CryptoKey, payload: ItemPayload) => Promise<Encrypted>;
   decryptItem: (vaultKey: CryptoKey, encrypted: Encrypted) => Promise<ItemPayload>;
   unwrapVaultKey: (wrap: Encrypted) => Promise<{ key: CryptoKey; bytes: Uint8Array }>;
@@ -176,6 +177,14 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     router.refresh();
   }, [router]);
 
+  const applyRotation = useCallback(
+    (bundle: CryptoBundle, accountKey: CryptoKey) => {
+      if (!session) return;
+      setSession({ ...session, keyMaterial: bundle, accountKey });
+    },
+    [session],
+  );
+
   const encryptItem = useCallback(
     async (vaultKey: CryptoKey, payload: ItemPayload) => encryptPayload(vaultKey, payload),
     [],
@@ -215,6 +224,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
       unlock,
       lock,
       logout,
+      applyRotation,
       encryptItem,
       decryptItem,
       unwrapVaultKey,
@@ -228,6 +238,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
       unlock,
       lock,
       logout,
+      applyRotation,
       encryptItem,
       decryptItem,
       unwrapVaultKey,
