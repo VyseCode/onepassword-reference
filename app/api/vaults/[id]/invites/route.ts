@@ -5,6 +5,7 @@ import { Invite } from "@/models/Invite";
 import { fail, handleError, ok, readJson, requireUser } from "@/lib/api";
 import { inviteSchema } from "@/lib/validation";
 import { logAudit } from "@/lib/audit";
+import { getDeliveryAdapter } from "@/lib/adapters/delivery";
 
 export async function POST(request: Request, context: RouteContext<"/api/vaults/[id]/invites">) {
   try {
@@ -47,6 +48,13 @@ export async function POST(request: Request, context: RouteContext<"/api/vaults/
       action: "vault.shared",
       vault: id,
       meta: { role: body.role },
+    });
+    await getDeliveryAdapter().deliver({
+      kind: "vault_invite",
+      to: recipient.email,
+      vaultName: vault.name,
+      role: body.role,
+      vaultId: id,
     });
     return ok(
       {

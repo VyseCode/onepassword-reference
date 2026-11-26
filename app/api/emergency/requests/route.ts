@@ -6,6 +6,7 @@ import { connectDB } from "@/lib/db";
 import { ApiError, fail, handleError, ok, readJson, requireUser } from "@/lib/api";
 import { cursorFilter, pageOf, parsePage } from "@/lib/queries";
 import { logAudit } from "@/lib/audit";
+import { getDeliveryAdapter } from "@/lib/adapters/delivery";
 
 const schema = z.object({ email: z.string().trim().toLowerCase().email() });
 
@@ -95,6 +96,12 @@ export async function POST(request: Request) {
       actor: session.userId,
       action: "emergency.requested",
       meta: { result: "pending" },
+    });
+    await getDeliveryAdapter().deliver({
+      kind: "emergency_request",
+      to: body.email,
+      ownerEmail: session.email,
+      holdUntil: requestDoc.holdUntil.toISOString(),
     });
     return ok(
       {
