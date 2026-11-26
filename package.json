@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "seed": "node scripts/seed.mjs",
     "verify": "node scripts/verify.mjs",
+    "scale:check": "node scripts/scale-check.mjs",
     "crypto:check": "node --experimental-strip-types scripts/crypto-check.mts"
   },
   "dependencies": {

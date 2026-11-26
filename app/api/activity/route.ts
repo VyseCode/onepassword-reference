@@ -47,6 +47,8 @@ export async function GET(request: Request) {
       $or: [{ owner: userId }, { "members.user": userId }],
     })
       .select("_id name")
+      .sort({ _id: -1 })
+      .limit(500)
       .lean()) as Array<{ _id: Types.ObjectId; name: string }>;
     const visibleIds = visible.map((vault) => vault._id);
     const names = new Map(visible.map((vault) => [vault._id.toString(), vault.name]));
